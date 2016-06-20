@@ -6,28 +6,50 @@
 
 ### asc_ssv_qword()
 
-* ssv/qword.c
+* ssv/qword.c (function definition here)
 
-`long asc_ssv_qword(ssv_t const *z, long q)
-39	{
-40	    mp_bitcnt_t const L = ULONG_MAX;
-41	    __mpz_struct const *Z;`
+```C
+long asc_ssv_qword(ssv_t const *z, long q)
+{
+    mp_bitcnt_t const L = ULONG_MAX;
+    __mpz_struct const *Z;
+    mp_bitcnt_t k, l, lo; 
+    int i;
+
+    for (i = 0; i < z->N; i++) {
+        lo = (mp_bitcnt_t) z->sub[i].iov.iov_base;
+        Z = z->sub[i].z;
+
+        for (l = mpz_scan1(Z, 0); l < L; l = mpz_scan1(Z, l + 1)) {
+            k = l + lo * 8;                
+
+            if (k / 64 == (mp_bitcnt_t) q) {
+                return mpz_getlimbn(Z, l / 64);
+            }
+        }
+    }
+
+    return 0;
+}
+```
 
 * ssv/pc.c
 
-`#include <errno.h>
+```C
+#include <errno.h>
 11	#include <asc.h>
 12	
 13	long asc_ssv_pc(ssv_t const *x)
 14	{
 15	    assert(x);
-16	
+16
 17	    return asc_ssv_qword(x, RIP);
-18	}`
+        }
+```
 
 * main.c
 
-`
+```C
 401	     * Our return code should be placed in RAX.
 402	     */
 403	
@@ -35,11 +57,62 @@
 405	    long rsi = asc_ssv_qword(y, RSI);
 406	    long rdx = asc_ssv_qword(y, RDX);
 407	#if 0
-408	    error(0, 0, "RDI = %ld RSI = %lx RDX = %ld", rdi, rsi, rdx);`
+408	    error(0, 0, "RDI = %ld RSI = %lx RDX = %ld", rdi, rsi, rdx);
+```
 
 * asc.h
 
-`
+```C
 52	int asc_poke_region(struct iovec *local, struct iovec *remote, pid_t pid);
 53	ssv_t *asc_ssv_bind(ssv_t *x, pid_t pid);
-54	long asc_ssv_qword(ssv_t const *x, long i);`
+54	long asc_ssv_qword(ssv_t const *x, long i);
+```
+
+### ptrace()
+
+* ptrace/pc.c
+
+```C
+#include <sys/ptrace.h>
+11	#include <linux/ptrace.h>
+12	#include <asc.h>
+13	
+14	long asc_ptrace_pc(pid_t pid)
+15	{
+16	    long nr;
+17	
+18	    nr = ptrace(PTRACE_PEEKUSER, pid, 8 * RIP, 0);
+19	
+20	    if (errno)
+21	        return -errno;
+22	
+23	    return nr;
+24	}
+``` 
+
+* ptrace/syscall.c
+
+```C
+#endif
+21	
+22	    int nr;
+23	
+24	    nr = ptrace(PTRACE_PEEKUSER, pid, 8 * ORIG_RAX, 0);
+25	
+26	    if (errno) {
+27	        printk("ptrace peekuser");
+```
+
+* ptrace/determinize.c
+```C
+#include <asc.h>
+11	
+12	int asc_ptrace_determinize(pid_t pid)
+13	{
+14	    uint64_t rsp, qword, addr, argp, envp, auxp, randp, key, value = 0;
+15	    int i;
+16	
+17	    rsp = ptrace(PTRACE_PEEKUSER, pid, 8 * RSP, 0);
+18	
+19	    if (errno) {
+```
