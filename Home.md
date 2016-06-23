@@ -9,6 +9,16 @@
 * ssv/qword.c (function definition here)
 
 ```C
+/* returns limb in sparse state vector z given its offset q
+ * z: sparse state vector representation
+ * q: offset of limb
+ * mp_bitcnt_t: counts of bits of a multi-precision number 
+ * mp_limb_t: a limb means the part of a multi-precision number that fits in a single machine word
+ * mp_size_t: counts of limbs of a multi-precision number
+ * mp_bitcnt_t mpz_scan1 (const mpz_t op, mp_bitcnt_t starting_bit): Scan op, starting from bit starting_bit, towards more
+ *             significant bits, until the first 1 bit is found. Return the index of the found bit.
+ * mp_limb_t mpz_getlimbn (const mpz_t op, mp_size_t n): return word/limb number n from op
+ */
 long asc_ssv_qword(ssv_t const *z, long q)
 {
     mp_bitcnt_t const L = ULONG_MAX;
@@ -16,6 +26,9 @@ long asc_ssv_qword(ssv_t const *z, long q)
     mp_bitcnt_t k, l, lo; 
     int i;
 
+    /* Z: mpz struct to hold the dense representation of the i'th subregion of sparse state vector z 
+     * lo: starting address of the i'th subregion of sparse state vector z
+     */
     for (i = 0; i < z->N; i++) {
         lo = (mp_bitcnt_t) z->sub[i].iov.iov_base;
         Z = z->sub[i].z;
@@ -37,8 +50,10 @@ long asc_ssv_qword(ssv_t const *z, long q)
 
 ```C
 #include <errno.h>
+/* return the pc value stored in RIP register */
+
 11	#include <asc.h>
-12	
+12
 13	long asc_ssv_pc(ssv_t const *x)
 14	{
 15	    assert(x);
@@ -50,7 +65,7 @@ long asc_ssv_qword(ssv_t const *z, long q)
 * main.c
 
 ```C
-401	     * Our return code should be placed in RAX.
+401	    /* Our return code should be placed in RAX.
 402	     */
 403	
 404	    long rdi = asc_ssv_qword(y, RDI);
@@ -60,13 +75,6 @@ long asc_ssv_qword(ssv_t const *z, long q)
 408	    error(0, 0, "RDI = %ld RSI = %lx RDX = %ld", rdi, rsi, rdx);
 ```
 
-* asc.h
-
-```C
-52	int asc_poke_region(struct iovec *local, struct iovec *remote, pid_t pid);
-53	ssv_t *asc_ssv_bind(ssv_t *x, pid_t pid);
-54	long asc_ssv_qword(ssv_t const *x, long i);
-```
 
 ### ptrace()
 
