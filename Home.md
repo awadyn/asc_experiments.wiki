@@ -82,6 +82,14 @@ long asc_ssv_qword(ssv_t const *z, long q)
 
 ```C
 #include <sys/ptrace.h>
+/* ptrace(PTRACE_PEEKUSER, pid_t pid, void *addr, void *data): 
+ *        Read a word at offset addr in the tracee's USER area, which
+ *        holds the registers and other information about the process
+ *        (see <sys/user.h>).  The word is returned as the result of the
+ *        ptrace() call.  Typically, the offset must be word-aligned,
+ *        though this might vary by architecture.
+ */
+
 11	#include <linux/ptrace.h>
 12	#include <asc.h>
 13	
